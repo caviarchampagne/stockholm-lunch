@@ -18,9 +18,10 @@ RESTAURANTS = [
     ("Crème", "https://creme.se/meny"),
     ("Artilleriet", "https://restaurangartilleriet.se/meny"),
     ("Nybrogatan 38", "https://nybrogatan38.com/lunch"),
+    ("Bakfickan", "https://www.ica.se/butiker/kvantum/taby/ica-kvantum-taby-c-1004250/tjanster/restaurang/"),
 ]
 UNTAPPED = [
-    ("Bakfickan, ICA Kvantum Täby", "https://www.ica.se/butiker/kvantum/taby/ica-kvantum-taby-c-1004250/tjanster/restaurang/"),
+
     ("Tysta Mari", "https://tystamari.nu/lunchmeny/"),
     ("Ullna Golf", "https://ullnagolf.se/restaurang/"),
     ("Tures", "https://tures.se/#menyer"),
@@ -62,7 +63,41 @@ def pdf_from_site(context, url):
     finally:
         page.close()
 
+def hamta_bakfickan(context, url, week):
+    page = context.new_page()
 
+    try:
+        response = page.goto(
+            url,
+            wait_until="domcontentloaded",
+            timeout=35000
+        )
+
+        if not response or response.status >= 400:
+            raise RuntimeError("Kunde inte öppna Bakfickans sida")
+
+        text = page.locator("body").inner_text()
+
+        start = text.find("Dagens lunch Bakfickan")
+        if start == -1:
+            raise RuntimeError("Lunchmenyn hittades inte")
+
+        menu = text[start:]
+        menu = menu.split("Hela veckan serverar vi dessutom")[0]
+
+        match = re.search(
+            r"\bV\.?\s*(\d{1,2})\b",
+            menu,
+            re.I
+        )
+
+        detected = int(match.group(1)) if match else None
+        verified = detected == week
+
+        return verified, detected, menu
+
+    finally:
+        page.close()
 def parse_pdf(binary, week, pdf_url):
     reader = PdfReader(BytesIO(binary))
     text = "\n".join((p.extract_text() or "") for p in reader.pages[:4])
@@ -114,6 +149,32 @@ def main():
         ctx = browser.new_context(locale="sv-SE", timezone_id="Europe/Stockholm", service_workers="block")
         for name, url in RESTAURANTS:
             try:
+                if name == "Bakfickan":
+                    verified, detected, text = hamta_bakfickan(
+                        ctx, url, week
+                    )
+
+                    print("BAKFICKAN-TEXT:", repr(text[:1500]))
+                    print(
+                        "Bakfickan:",
+                        "Verifierad" if verified else
+                        f"Ej verifierad: vecka {detected}"
+                    )
+
+                    status = (
+                        "Verifierad för denna vecka"
+                        if verified else
+                        f"Ej verifierad: vecka {detected}"
+                    )
+
+                    snippets.append(
+                        f"<section><h2>Bakfickan</h2>"
+                        f"<p>{escape(status)}</p>"
+                        f"<pre>{escape(text) if verified else ''}</pre>"
+                        f"</section>"
+                    )
+                    continue
+ 
                 pdf_url, binary = pdf_from_site(ctx, url)
                 verified, detected, text = parse_pdf(binary, week, pdf_url)
                 status = "Verifierad för denna vecka" if verified else f"Ej verifierad: PDF anger vecka {detected if detected is not None else 'okänd'}"
