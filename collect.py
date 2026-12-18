@@ -55,12 +55,19 @@ def pdf_from_site(context, url):
         page.close()
 
 
-def parse_pdf(binary, week):
+def parse_pdf(binary, week, pdf_url):
     reader = PdfReader(BytesIO(binary))
     text = "\n".join((p.extract_text() or "") for p in reader.pages[:4])
     print("PDF-TEXT:", repr(text[:1000]))
     # Restrict week detection to first 2000 chars and require an explicit week label.
     match = re.search(r"\b(?:vecka|v\.?)[\s:]*([0-9]{1,2})\b", text[:2000], re.I)
+    if not match:
+        filename = urlparse(pdf_url).path
+        match = re.search(
+            r"(?:vecka|v)[-_ ]?([0-9]{1,2})(?:\D|$)",
+            filename,
+            re.I
+        )
     detected = int(match.group(1)) if match else None
     verified = detected == week
     # Preserve original unstructured text instead of guessing which dishes belong to a day.
@@ -100,7 +107,7 @@ def main():
         for name, url in RESTAURANTS:
             try:
                 pdf_url, binary = pdf_from_site(ctx, url)
-                verified, detected, text = parse_pdf(binary, week)
+                verified, detected, text = parse_pdf(binary, week, pdf_url)
                 status = "Verifierad för denna vecka" if verified else f"Ej verifierad: PDF anger vecka {detected if detected is not None else 'okänd'}"
                 print(f"{name}: {status}; {pdf_url}")
                 # Show source PDF and raw selected text only if week has been verified.
