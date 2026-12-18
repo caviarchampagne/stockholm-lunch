@@ -57,7 +57,8 @@ def pdf_from_site(context, url):
 
 def parse_pdf(binary, week):
     reader = PdfReader(BytesIO(binary))
-    text = "\n".join((p.extract_text(extraction_mode="layout") or "") for p in reader.pages[:4])
+    text = "\n".join((p.extract_text() or "") for p in reader.pages[:4])
+    print("PDF-TEXT:", repr(text[:1000]))
     # Restrict week detection to first 2000 chars and require an explicit week label.
     match = re.search(r"\b(?:vecka|v\.?)[\s:]*([0-9]{1,2})\b", text[:2000], re.I)
     detected = int(match.group(1)) if match else None
