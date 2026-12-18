@@ -35,14 +35,15 @@ def pdf_from_site(context, url):
     try:
         resp = page.goto(url, wait_until="domcontentloaded", timeout=35000)
         if not resp or resp.status >= 400:
-            raise RuntimeError(f"Menysidan svarade HTTP {resp.status if resp else 'okänd'}")
+            raise RuntimeError(f"Menysidan svarade HTTP {resp.status if resp else 'okänd'}")        
         if "nybrogatan38.com" in url:
-    link = page.locator('a[href*=".pdf"]').first
-else:
-    link = page.get_by_role(
-        "link",
-        name=re.compile(r"^lunch$", re.I)
-    ).first
+            link = page.locator('a[href*=".pdf"]').first
+        else:
+            link = page.get_by_role(
+                "link",
+                name=re.compile(r"^lunch$", re.I)
+            ).first
+
         link.wait_for(state="attached", timeout=12000)
         href = link.get_attribute("href")
         if not href:
