@@ -1,0 +1,121 @@
+"""Pilot: collect live PDF menus, validate their week, publish a transparent report."""
+import os
+import re
+import ssl
+import smtplib
+from datetime import datetime
+from email.message import EmailMessage
+from html import escape
+from io import BytesIO
+from pathlib import Path
+from urllib.parse import urljoin, urlparse
+from zoneinfo import ZoneInfo
+
+from playwright.sync_api import sync_playwright
+from pypdf import PdfReader
+
+RESTAURANTS = [
+    ("Crème", "https://creme.se/meny"),
+    ("Artilleriet", "https://restaurangartilleriet.se/meny"),
+]
+UNTAPPED = [
+    ("Bakfickan, ICA Kvantum Täby", "https://www.ica.se/butiker/kvantum/taby/ica-kvantum-taby-c-1004250/tjanster/restaurang/"),
+    ("Tysta Mari", "https://tystamari.nu/lunchmeny/"),
+    ("Ullna Golf", "https://ullnagolf.se/restaurang/"),
+    ("Tures", "https://tures.se/#menyer"),
+]
+DAY_NAMES = ["Måndag", "Tisdag", "Onsdag", "Torsdag", "Fredag"]
+OUT = Path("site")
+OUT.mkdir(exist_ok=True)
+
+
+def pdf_from_site(context, url):
+    page = context.new_page()
+    try:
+        resp = page.goto(url, wait_until="domcontentloaded", timeout=35000)
+        if not resp or resp.status >= 400:
+            raise RuntimeError(f"Menysidan svarade HTTP {resp.status if resp else 'okänd'}")
+        link = page.get_by_role("link", name=re.compile(r"^lunch$", re.I)).first
+        link.wait_for(state="attached", timeout=12000)
+        href = link.get_attribute("href")
+        if not href:
+            raise RuntimeError("Lunchlänken saknar href")
+        pdf_url = urljoin(page.url, href)
+        parsed = urlparse(pdf_url)
+        if parsed.scheme != "https" or parsed.hostname != "static.thatsup.website" or not parsed.path.lower().endswith(".pdf"):
+            raise RuntimeError("Lunchlänken pekar inte på förväntad PDF-värd")
+        response = context.request.get(pdf_url, timeout=35000)
+        if not response.ok:
+            raise RuntimeError(f"PDF-hämtning gav HTTP {response.status}")
+        content = response.body()
+        if len(content) > 12 * 1024 * 1024 or not content.startswith(b"%PDF-"):
+            raise RuntimeError("Ogiltig/för stor PDF")
+        return pdf_url, content
+    finally:
+        page.close()
+
+
+def parse_pdf(binary, week):
+    reader = PdfReader(BytesIO(binary))
+    text = "\n".join((p.extract_text(extraction_mode="layout") or "") for p in reader.pages[:4])
+    # Restrict week detection to first 2000 chars and require an explicit week label.
+    match = re.search(r"\b(?:vecka|v\.?)[\s:]*([0-9]{1,2})\b", text[:2000], re.I)
+    detected = int(match.group(1)) if match else None
+    verified = detected == week
+    # Preserve original unstructured text instead of guessing which dishes belong to a day.
+    return verified, detected, text
+
+
+def send_email(subject, html):
+    fields = ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "MAIL_TO", "MAIL_FROM"]
+    if not all(os.getenv(f) for f in fields):
+        print("E-post inte konfigurerad: HTML-rapporten publiceras ändå.")
+        return
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = os.environ["MAIL_FROM"]
+    msg["To"] = os.environ["MAIL_TO"]
+    msg.set_content("Lunchrapport finns i HTML-versionen av detta mejl.")
+    msg.add_alternative(html, subtype="html")
+    port = int(os.environ["SMTP_PORT"])
+    if port == 465:
+        with smtplib.SMTP_SSL(os.environ["SMTP_HOST"], port, context=ssl.create_default_context(), timeout=25) as s:
+            s.login(os.environ["SMTP_USER"], os.environ["SMTP_PASSWORD"])
+            s.send_message(msg)
+    else:
+        with smtplib.SMTP(os.environ["SMTP_HOST"], port, timeout=25) as s:
+            s.starttls(context=ssl.create_default_context())
+            s.login(os.environ["SMTP_USER"], os.environ["SMTP_PASSWORD"])
+            s.send_message(msg)
+
+
+def main():
+    today = datetime.now(ZoneInfo("Europe/Stockholm"))
+    year, week, _ = today.isocalendar()
+    snippets = []
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        ctx = browser.new_context(locale="sv-SE", timezone_id="Europe/Stockholm", service_workers="block")
+        for name, url in RESTAURANTS:
+            try:
+                pdf_url, binary = pdf_from_site(ctx, url)
+                verified, detected, text = parse_pdf(binary, week)
+                status = "Verifierad för denna vecka" if verified else f"Ej verifierad: PDF anger vecka {detected if detected is not None else 'okänd'}"
+                print(f"{name}: {status}; {pdf_url}")
+                # Show source PDF and raw selected text only if week has been verified.
+                raw = f"<details><summary>Visa extraherad menytext</summary><pre>{escape(text[:16000])}</pre></details>" if verified else "<p>Ingen meny visas eftersom datumet inte har verifierats.</p>"
+                snippets.append(f"<section><h2>{escape(name)}</h2><p class='{'good' if verified else 'warn'}'>{escape(status)}</p><p><a href='{escape(pdf_url, quote=True)}'>Öppna PDF</a></p>{raw}</section>")
+            except Exception as exc:
+                print(f"{name}: {exc}")
+                snippets.append(f"<section><h2>{escape(name)}</h2><p class='warn'>Menyn kunde inte hämtas automatiskt: {escape(str(exc))}</p><p><a href='{escape(url, quote=True)}'>Restaurangens meny</a></p></section>")
+        ctx.close()
+        browser.close()
+    for name, url in UNTAPPED:
+        snippets.append(f"<section><h2>{escape(name)}</h2><p class='warn'>Inte ansluten till automatisk insamling i PDF-piloten.</p><p><a href='{escape(url, quote=True)}'>Öppna meny</a></p></section>")
+    html = f"""<!doctype html><html lang='sv'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Lunch vecka {week}</title><style>body{{font:16px/1.55 system-ui,sans-serif;max-width:900px;margin:0 auto;padding:24px;background:#f7f8fa;color:#202631}}section{{background:white;padding:16px 24px;margin:16px 0;border-radius:16px;border:1px solid #e2e4ea}}h1,h2{{line-height:1.2}}a{{color:#175dc0}}.warn{{color:#8a4e02}}.good{{color:#17633b}}pre{{overflow:auto;white-space:pre-wrap;font:14px/1.6 system-ui,sans-serif}}details{{padding:10px;background:#f2f5fa;border-radius:8px}}@media(prefers-color-scheme:dark){{body{{background:#15191e;color:#eee}}section{{background:#222932;border-color:#444}}details{{background:#333b44}}a{{color:#91bdff}}.warn{{color:#ffd28b}}.good{{color:#a5e1bd}}}}</style></head><body><h1>Lunchmenyer vecka {week}, {year}</h1><p>Senast kontrollerat: {today:%Y-%m-%d %H:%M} (Stockholm). Detta är en teknisk pilot. Veckans menyer visas endast när PDF dokumenterar rätt vecka. Ingen rätt eller pris har hittats på.</p>{''.join(snippets)}</body></html>"""
+    (OUT / "index.html").write_text(html, encoding="utf-8")
+    send_email(f"Lunchrapport vecka {week} ({year})", html)
+
+
+if __name__ == "__main__":
+    main()
