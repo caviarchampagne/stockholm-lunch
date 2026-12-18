@@ -17,6 +17,7 @@ from pypdf import PdfReader
 RESTAURANTS = [
     ("Crème", "https://creme.se/meny"),
     ("Artilleriet", "https://restaurangartilleriet.se/meny"),
+    ("Nybrogatan 38", "https://nybrogatan38.com/lunch"),
 ]
 UNTAPPED = [
     ("Bakfickan, ICA Kvantum Täby", "https://www.ica.se/butiker/kvantum/taby/ica-kvantum-taby-c-1004250/tjanster/restaurang/"),
