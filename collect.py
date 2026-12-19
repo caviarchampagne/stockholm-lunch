@@ -233,6 +233,51 @@ def hamta_tures(context, url, week):
 
     finally:
         page.close()
+def hamta_karla(context, url, week):
+    page = context.new_page()
+
+    try:
+        response = page.goto(
+            url,
+            wait_until="domcontentloaded",
+            timeout=35000
+        )
+
+        if not response or response.status >= 400:
+            raise RuntimeError("Kunde inte öppna Karla Cafés sida")
+
+        text = page.locator("body").inner_text()
+
+        start = text.lower().find("veckans lunch v.")
+        if start == -1:
+            raise RuntimeError("Karla Cafés veckomeny hittades inte")
+
+        menu = text[start:]
+
+        end = menu.lower().find("kontakta oss")
+        if end != -1:
+            menu = menu[:end]
+
+        match = re.search(
+            r"\bveckans lunch v\.?\s*(\d{1,2})\b",
+            menu,
+            re.I
+        )
+
+        detected = int(match.group(1)) if match else None
+        verified = detected == week
+
+        print("KARLA-TEXT:", repr(menu[:1500]))
+        print(
+            "Karla Café:",
+            "Verifierad" if verified else
+            f"Veckonummer avviker: {detected}"
+        )
+
+        return verified, detected, menu
+
+    finally:
+        page.close()
 def parse_pdf(binary, week, pdf_url):
     reader = PdfReader(BytesIO(binary))
     text = "\n".join((p.extract_text() or "") for p in reader.pages[:4])
