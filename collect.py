@@ -194,7 +194,12 @@ def hamta_ullna(context, url, week):
         end = menu.lower().find("a la carte")
         if end != -1:
             menu = menu[:end]
-
+        # Ta bort tomma rader
+        menu = "\n".join(
+            line.strip()
+            for line in menu.splitlines()
+            if line.strip()
+        )
         match = re.search(
             r"\bvecka\s*(\d{1,2})\b",
             menu,
