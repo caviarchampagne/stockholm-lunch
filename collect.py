@@ -540,6 +540,7 @@ pre {{
 </head>
 <body>
 <main>
+<a href="https://github.com/caviarchampagne/stockholm-lunch/actions/workflows/lunch.yml" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#176b87;color:white;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;margin-bottom:20px;">🔄 Uppdatera lunchmenyer</a>
 <h1>🍽️ Lunchpilot</h1>
 <p>Vecka {week}, {year}</p>
 {''.join(snippets)}
