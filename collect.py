@@ -78,7 +78,7 @@ def hamta_bakfickan(context, url, week):
 
         text = page.locator("body").inner_text()
         print("BAKFICKAN-SIDA:", repr(text[:3000]))
-        start = text.find("Dagens lunch Bakfickan")
+        start = text.lower().find("dagens lunch bakfickan")
         if start == -1:
             raise RuntimeError("Lunchmenyn hittades inte")
 
