@@ -291,7 +291,7 @@ def hamta_karla(context, url, week):
         if start == -1:
             raise RuntimeError("Karla Cafés veckomeny hittades inte")
 
-          menu = text[start:]
+        menu = text[start:]
 
         # Avsluta före informationen om caféet
         match_end = re.search(
