@@ -441,7 +441,62 @@ def main():
         browser.close()
     for name, url in UNTAPPED:
         snippets.append(f"<section><h2>{escape(name)}</h2><p class='warn'>Inte ansluten till automatisk insamling i PDF-piloten.</p><p><a href='{escape(url, quote=True)}'>Öppna meny</a></p></section>")
-    html = f"""<!doctype html><html lang='sv'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Lunch vecka {week}</title><style>body{{font:16px/1.55 system-ui,sans-serif;max-width:900px;margin:0 auto;padding:24px;background:#f7f8fa;color:#202631}}section{{background:white;padding:16px 24px;margin:16px 0;border-radius:16px;border:1px solid #e2e4ea}}h1,h2{{line-height:1.2}}a{{color:#175dc0}}.warn{{color:#8a4e02}}.good{{color:#17633b}}pre{{overflow:auto;white-space:pre-wrap;font:14px/1.6 system-ui,sans-serif}}details{{padding:10px;background:#f2f5fa;border-radius:8px}}@media(prefers-color-scheme:dark){{body{{background:#15191e;color:#eee}}section{{background:#222932;border-color:#444}}details{{background:#333b44}}a{{color:#91bdff}}.warn{{color:#ffd28b}}.good{{color:#a5e1bd}}}}</style></head><body><h1>Lunchmenyer vecka {week}, {year}</h1><p>Senast kontrollerat: {today:%Y-%m-%d %H:%M} (Stockholm). Detta är en teknisk pilot. Veckans menyer visas endast när PDF dokumenterar rätt vecka. Ingen rätt eller pris har hittats på.</p>{''.join(snippets)}</body></html>"""
+    html = f"""<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lunchpilot vecka {week}</title>
+<style>
+body {{
+    font-family: Arial, sans-serif;
+    background: #f5f7fa;
+    color: #243247;
+    margin: 0;
+    padding: 20px;
+}}
+main {{
+    max-width: 1100px;
+    margin: auto;
+}}
+h1 {{
+    color: #183153;
+    margin-bottom: 8px;
+}}
+section {{
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    margin: 18px 0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}}
+h2 {{
+    color: #176b87;
+}}
+pre {{
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: inherit;
+    line-height: 1.6;
+}}
+.good {{
+    color: #176b43;
+    font-weight: bold;
+}}
+.warn {{
+    color: #a34700;
+    font-weight: bold;
+}}
+</style>
+</head>
+<body>
+<main>
+<h1>🍽️ Lunchpilot</h1>
+<p>Vecka {week}, {year}</p>
+{''.join(snippets)}
+</main>
+</body>
+</html>"""
     (OUT / "index.html").write_text(html, encoding="utf-8")
     send_email(f"Lunchrapport vecka {week} ({year})", html)
 
