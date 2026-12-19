@@ -77,7 +77,7 @@ def hamta_bakfickan(context, url, week):
             raise RuntimeError("Kunde inte öppna Bakfickans sida")
 
         text = page.locator("body").inner_text()
-
+        print("BAKFICKAN-SIDA:", repr(text[:3000]))
         start = text.find("Dagens lunch Bakfickan")
         if start == -1:
             raise RuntimeError("Lunchmenyn hittades inte")
