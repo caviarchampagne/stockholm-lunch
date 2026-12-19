@@ -85,7 +85,18 @@ def hamta_bakfickan(context, url, week):
             raise RuntimeError("Lunchmenyn hittades inte")
 
         menu = text[start:]
-        menu = menu.split("Hela veckan serverar vi dessutom")[0]
+
+        # Avsluta innan fikautbudet börjar
+        end = menu.lower().find("för den fikasugna")
+        if end != -1:
+            menu = menu[:end]
+
+        # Ta bort tomma rader
+        menu = "\n".join(
+            line.strip()
+            for line in menu.splitlines()
+            if line.strip()
+        )
 
         match = re.search(
             r"\bV\.?\s*(\d{1,2})\b",
