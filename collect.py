@@ -132,6 +132,21 @@ def hamta_tysta_mari(context, url, week):
 
         menu = text[start:]
 
+        # Avsluta vid rubriken KONTAKT
+        match_end = re.search(
+            r"(?im)^\s*KONTAKT\s*$",
+            menu
+        )
+        if match_end:
+            menu = menu[:match_end.start()]
+
+        # Ta bort tomma rader
+        menu = "\n".join(
+            line.strip()
+            for line in menu.splitlines()
+            if line.strip()
+        )
+
         # Sök veckonummer i texten före lunchmenyn
         before_menu = text[:start]
 
