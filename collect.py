@@ -490,7 +490,11 @@ def main():
         browser.close()
     for name, url in UNTAPPED:
         snippets.append(f"<section><h2>{escape(name)}</h2><p class='warn'>Inte ansluten till automatisk insamling i PDF-piloten.</p><p><a href='{escape(url, quote=True)}'>Öppna meny</a></p></section>")
-    html = f"""<!doctype html>
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+updated_at = datetime.now(ZoneInfo("Europe/Stockholm")).strftime("%Y-%m-%d kl. %H:%M")
+html = f"""<!doctype html>
 <html lang="sv">
 <head>
 <meta charset="utf-8">
@@ -543,6 +547,7 @@ pre {{
 <a href="https://github.com/caviarchampagne/stockholm-lunch/actions/workflows/lunch.yml" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#176b87;color:white;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold;margin-bottom:20px;">🔄 Uppdatera lunchmenyer</a>
 <h1>🍽️ Lunchpilot</h1>
 <p>Vecka {week}, {year}</p>
+<p>🕒 Senast uppdaterad: {updated_at}</p>
 {''.join(snippets)}
 </main>
 </body>
