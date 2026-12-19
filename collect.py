@@ -142,6 +142,51 @@ def hamta_tysta_mari(context, url, week):
 
     finally:
         page.close()
+def hamta_ullna(context, url, week):
+    page = context.new_page()
+
+    try:
+        response = page.goto(
+            url,
+            wait_until="domcontentloaded",
+            timeout=35000
+        )
+
+        if not response or response.status >= 400:
+            raise RuntimeError("Kunde inte öppna Ullnas sida")
+
+        text = page.locator("body").inner_text()
+
+        start = text.lower().find("plat du jour")
+        if start == -1:
+            raise RuntimeError("Ullnas lunchmeny hittades inte")
+
+        menu = text[start:]
+
+        end = menu.lower().find("a la carte")
+        if end != -1:
+            menu = menu[:end]
+
+        match = re.search(
+            r"\bvecka\s*(\d{1,2})\b",
+            menu,
+            re.I
+        )
+
+        detected = int(match.group(1)) if match else None
+        verified = detected == week
+
+        print("ULLNA-TEXT:", repr(menu[:1500]))
+        print(
+            "Ullna Golf:",
+            "Verifierad" if verified else
+            f"Veckonummer avviker: {detected}"
+        )
+
+        return verified, detected, menu
+
+    finally:
+        page.close()
 def parse_pdf(binary, week, pdf_url):
     reader = PdfReader(BytesIO(binary))
     text = "\n".join((p.extract_text() or "") for p in reader.pages[:4])
