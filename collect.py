@@ -19,10 +19,10 @@ RESTAURANTS = [
     ("Artilleriet", "https://restaurangartilleriet.se/meny"),
     ("Nybrogatan 38", "https://nybrogatan38.com/lunch"),
     ("Bakfickan", "https://www.ica.se/butiker/kvantum/taby/ica-kvantum-taby-c-1004250/tjanster/restaurang/"),
+    ("Tysta Mari", "https://tystamari.nu/lunchmeny/"),
 ]
 UNTAPPED = [
 
-    ("Tysta Mari", "https://tystamari.nu/lunchmeny/"),
     ("Ullna Golf", "https://ullnagolf.se/restaurang/"),
     ("Tures", "https://tures.se/#menyer"),
 ]
