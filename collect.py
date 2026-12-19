@@ -239,12 +239,19 @@ def hamta_tures(context, url, week):
         if start == -1:
             raise RuntimeError("Tures veckomeny hittades inte")
 
-        menu = text[start:]
+                menu = text[start:]
 
-        end = menu.lower().find("förrätter")
+        # Avsluta innan restaurangbeskrivningen
+        end = menu.lower().find("stockholms bästa mötesplats")
         if end != -1:
             menu = menu[:end]
 
+        # Ta bort tomma rader
+        menu = "\n".join(
+            line.strip()
+            for line in menu.splitlines()
+            if line.strip()
+        )
         match = re.search(
             r"\bvecka\s*(\d{1,2})\b",
             menu,
