@@ -218,7 +218,7 @@ def main():
                         f"</section>"
                     )
                     continue
-                 if name == "Tysta Mari":
+                if name == "Tysta Mari":
                     verified, detected, text = hamta_tysta_mari(
                         ctx, url, week
                     )
