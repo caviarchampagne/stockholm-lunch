@@ -490,11 +490,11 @@ def main():
         browser.close()
     for name, url in UNTAPPED:
         snippets.append(f"<section><h2>{escape(name)}</h2><p class='warn'>Inte ansluten till automatisk insamling i PDF-piloten.</p><p><a href='{escape(url, quote=True)}'>Öppna meny</a></p></section>")
-from datetime import datetime
-from zoneinfo import ZoneInfo
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
 
-updated_at = datetime.now(ZoneInfo("Europe/Stockholm")).strftime("%Y-%m-%d kl. %H:%M")
-html = f"""<!doctype html>
+    updated_at = datetime.now(ZoneInfo("Europe/Stockholm")).strftime("%Y-%m-%d kl. %H:%M")
+    html = f"""<!doctype html>
 <html lang="sv">
 <head>
 <meta charset="utf-8">
