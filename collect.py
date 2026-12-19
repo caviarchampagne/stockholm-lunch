@@ -98,6 +98,50 @@ def hamta_bakfickan(context, url, week):
 
     finally:
         page.close()
+def hamta_tysta_mari(context, url, week):
+    page = context.new_page()
+
+    try:
+        response = page.goto(
+            url,
+            wait_until="domcontentloaded",
+            timeout=35000
+        )
+
+        if not response or response.status >= 400:
+            raise RuntimeError("Kunde inte öppna Tysta Maris sida")
+
+        text = page.locator("body").inner_text()
+
+        start = text.lower().find("veckans husman")
+        if start == -1:
+            raise RuntimeError("Tysta Maris lunchmeny hittades inte")
+
+        menu = text[start:]
+
+        # Sök veckonummer i texten före lunchmenyn
+        before_menu = text[:start]
+
+        match = re.search(
+            r"\bV\.?\s*(\d{1,2})\b",
+            before_menu[-500:],
+            re.I
+        )
+
+        detected = int(match.group(1)) if match else None
+        verified = detected == week
+
+        print("TYSTA-MARI-TEXT:", repr(menu[:1500]))
+        print(
+            "Tysta Mari:",
+            "Verifierad" if verified else
+            f"Veckonummer avviker: {detected}"
+        )
+
+        return verified, detected, menu
+
+    finally:
+        page.close()
 def parse_pdf(binary, week, pdf_url):
     reader = PdfReader(BytesIO(binary))
     text = "\n".join((p.extract_text() or "") for p in reader.pages[:4])
