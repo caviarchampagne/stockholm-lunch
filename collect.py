@@ -239,7 +239,7 @@ def hamta_tures(context, url, week):
         if start == -1:
             raise RuntimeError("Tures veckomeny hittades inte")
 
-                menu = text[start:]
+        menu = text[start:]
 
         # Avsluta innan restaurangbeskrivningen
         end = menu.lower().find("stockholms bästa mötesplats")
