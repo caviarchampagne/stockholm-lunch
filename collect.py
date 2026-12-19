@@ -21,10 +21,11 @@ RESTAURANTS = [
     ("Bakfickan", "https://www.ica.se/butiker/kvantum/taby/ica-kvantum-taby-c-1004250/tjanster/restaurang/"),
     ("Tysta Mari", "https://tystamari.nu/lunchmeny/"),
     ("Ullna Golf", "https://ullnagolf.se/restaurang/"),
+    ("Tures", "https://tures.se/#menyer"),
 ]
 UNTAPPED = [
 
-    ("Tures", "https://tures.se/#menyer"),
+
 ]
 DAY_NAMES = ["Måndag", "Tisdag", "Onsdag", "Torsdag", "Fredag"]
 OUT = Path("site")
@@ -339,6 +340,24 @@ def main():
 
                     snippets.append(
                         f"<section><h2>Ullna Golf</h2>"
+                        f"<p>{escape(status)}</p>"
+                        f"<pre>{escape(text[:16000])}</pre>"
+                        f"</section>"
+                    )
+                    continue
+                if name == "Tures":
+                    verified, detected, text = hamta_tures(
+                        ctx, url, week
+                    )
+
+                    status = (
+                        "Verifierad för denna vecka"
+                        if verified else
+                        f"Aktualitet ej verifierad (webbplatsen anger vecka {detected})"
+                    )
+
+                    snippets.append(
+                        f"<section><h2>Tures</h2>"
                         f"<p>{escape(status)}</p>"
                         f"<pre>{escape(text[:16000])}</pre>"
                         f"</section>"
