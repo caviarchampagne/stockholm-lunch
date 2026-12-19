@@ -291,11 +291,22 @@ def hamta_karla(context, url, week):
         if start == -1:
             raise RuntimeError("Karla Cafés veckomeny hittades inte")
 
-        menu = text[start:]
+          menu = text[start:]
 
-        end = menu.lower().find("kontakta oss")
-        if end != -1:
-            menu = menu[:end]
+        # Avsluta före informationen om caféet
+        match_end = re.search(
+            r"(?im)^\s*Karla Café\s*$",
+            menu
+        )
+        if match_end:
+            menu = menu[:match_end.start()]
+
+        # Ta bort tomma rader
+        menu = "\n".join(
+            line.strip()
+            for line in menu.splitlines()
+            if line.strip()
+        )
 
         match = re.search(
             r"\bveckans lunch v\.?\s*(\d{1,2})\b",
