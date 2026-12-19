@@ -20,10 +20,10 @@ RESTAURANTS = [
     ("Nybrogatan 38", "https://nybrogatan38.com/lunch"),
     ("Bakfickan", "https://www.ica.se/butiker/kvantum/taby/ica-kvantum-taby-c-1004250/tjanster/restaurang/"),
     ("Tysta Mari", "https://tystamari.nu/lunchmeny/"),
+    ("Ullna Golf", "https://ullnagolf.se/restaurang/"),
 ]
 UNTAPPED = [
 
-    ("Ullna Golf", "https://ullnagolf.se/restaurang/"),
     ("Tures", "https://tures.se/#menyer"),
 ]
 DAY_NAMES = ["Måndag", "Tisdag", "Onsdag", "Torsdag", "Fredag"]
