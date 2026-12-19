@@ -218,7 +218,24 @@ def main():
                         f"</section>"
                     )
                     continue
- 
+                 if name == "Tysta Mari":
+                    verified, detected, text = hamta_tysta_mari(
+                        ctx, url, week
+                    )
+
+                    status = (
+                        "Verifierad för denna vecka"
+                        if verified else
+                        f"Aktualitet ej verifierad (webbplatsen anger vecka {detected})"
+                    )
+
+                    snippets.append(
+                        f"<section><h2>Tysta Mari</h2>"
+                        f"<p>{escape(status)}</p>"
+                        f"<pre>{escape(text[:16000])}</pre>"
+                        f"</section>"
+                    )
+                    continue
                 pdf_url, binary = pdf_from_site(ctx, url)
                 verified, detected, text = parse_pdf(binary, week, pdf_url)
                 status = "Verifierad för denna vecka" if verified else f"Ej verifierad: PDF anger vecka {detected if detected is not None else 'okänd'}"
