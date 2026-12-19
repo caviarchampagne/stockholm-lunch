@@ -22,6 +22,7 @@ RESTAURANTS = [
     ("Tysta Mari", "https://tystamari.nu/lunchmeny/"),
     ("Ullna Golf", "https://ullnagolf.se/restaurang/"),
     ("Tures", "https://tures.se/#menyer"),
+    ("Karla Café", "https://karlacafe.com/veckans-lunch/"),
 ]
 UNTAPPED = [
 
@@ -403,6 +404,24 @@ def main():
 
                     snippets.append(
                         f"<section><h2>Tures</h2>"
+                        f"<p>{escape(status)}</p>"
+                        f"<pre>{escape(text[:16000])}</pre>"
+                        f"</section>"
+                    )
+                    continue
+                if name == "Karla Café":
+                    verified, detected, text = hamta_karla(
+                        ctx, url, week
+                    )
+
+                    status = (
+                        "Verifierad för denna vecka"
+                        if verified else
+                        f"Aktualitet ej verifierad (webbplatsen anger vecka {detected})"
+                    )
+
+                    snippets.append(
+                        f"<section><h2>Karla Café</h2>"
                         f"<p>{escape(status)}</p>"
                         f"<pre>{escape(text[:16000])}</pre>"
                         f"</section>"
